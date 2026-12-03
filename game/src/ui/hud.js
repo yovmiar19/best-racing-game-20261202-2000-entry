@@ -1,0 +1,116 @@
+// SHIBUYA DRIFT — the HUD: big type on dark rounded panels, nothing over
+// the road centre. Top-left position, top-right laps, bottom-right tachometer
+// with the drift-charge bar curved around the dial, top-centre gap, and the
+// countdown / banner layer in the middle.
+import { CONFIG } from '../config.js';
+import { formatTime } from '../track/checkpoints.js';
+
+export class Hud {
+  constructor() {
+    this.root = document.getElementById('hud');
+    this.root.innerHTML = `
+      <div id="hud-pos" class="panel"><span class="hud-label">POS</span><span id="hud-pos-n">4</span><span class="hud-of">/4</span></div>
+      <div id="hud-lap" class="panel"><span class="hud-label">LAP</span><span id="hud-lap-n">1/3</span><span id="hud-lap-times"><span id="hud-cur">0:00.00</span><span id="hud-best">BEST --:--.--</span></span></div>
+      <div id="hud-gap" class="panel"><span id="hud-gap-txt">+0.0s</span></div>
+      <div id="hud-section" class="panel"><span id="hud-section-txt">Neon Canyon</span></div>
+      <div id="hud-tach" class="panel">
+        <svg viewBox="0 0 200 200" width="190" height="190">
+          <circle cx="100" cy="100" r="86" class="tach-track"/>
+          <circle id="tach-charge" cx="100" cy="100" r="86" class="tach-charge"/>
+          <circle cx="100" cy="100" r="70" class="tach-inner"/>
+        </svg>
+        <div id="hud-speed">0</div>
+        <div id="hud-unit">km/h</div>
+        <div id="hud-charge-label">DRIFT CHARGE</div>
+        <div id="hud-boost">SPARK BOOST</div>
+      </div>
+      <div id="hud-count">
+        <div id="hud-lights"><span></span><span></span><span></span><span></span><span></span></div>
+        <div id="hud-count-n"></div>
+      </div>
+      <div id="hud-banner"></div>
+      <div id="hud-toast"></div>
+    `;
+    this.posN = document.getElementById('hud-pos-n');
+    this.lapN = document.getElementById('hud-lap-n');
+    this.cur = document.getElementById('hud-cur');
+    this.best = document.getElementById('hud-best');
+    this.gapTxt = document.getElementById('hud-gap-txt');
+    this.sectionTxt = document.getElementById('hud-section-txt');
+    this.speedEl = document.getElementById('hud-speed');
+    this.chargeEl = document.getElementById('tach-charge');
+    this.boostEl = document.getElementById('hud-boost');
+    this.lights = [...document.querySelectorAll('#hud-lights span')];
+    this.countN = document.getElementById('hud-count-n');
+    this.banner = document.getElementById('hud-banner');
+    this.toast = document.getElementById('hud-toast');
+    this.chargeCirc = 2 * Math.PI * 86;
+    this.chargeEl.style.strokeDasharray = `${this.chargeCirc}`;
+    this._bannerTimer = 0;
+  }
+
+  /** Full per-frame update from the live race state. */
+  update(state) {
+    this.posN.textContent = state.pos;
+    this.lapN.textContent = `${Math.min(state.lap, CONFIG.laps)}/${CONFIG.laps}`;
+    this.cur.textContent = formatTime(state.raceTime);
+    this.best.textContent = `BEST ${formatTime(state.bestLap)}`;
+    this.gapTxt.textContent = state.pos === 1 ? 'LEADER' : `+${state.gap.toFixed(1)}s`;
+    this.sectionTxt.textContent = state.section;
+    this.speedEl.textContent = Math.round(state.speedKmh);
+    const charge = Math.max(0, Math.min(1, state.charge));
+    this.chargeEl.style.strokeDashoffset = `${this.chargeCirc * (1 - charge)}`;
+    this.chargeEl.classList.toggle('full', charge >= 0.99);
+    this.boostEl.classList.toggle('on', state.boosting);
+    this.boostEl.textContent = state.boosting ? 'SPARK BOOST!' : charge >= 0.99 ? 'SHIFT = BOOST' : '';
+  }
+
+  setLights(n) {
+    document.getElementById('hud-count').classList.add('show');
+    this.lights.forEach((el, i) => el.classList.toggle('on', i < n));
+    this.countN.textContent = '';
+  }
+
+  setCount(n) {
+    document.getElementById('hud-count').classList.add('show');
+    if (n === '' || n === null || n === undefined) {
+      this.countN.textContent = '';
+      this.countN.classList.remove('go');
+      return;
+    }
+    this.countN.textContent = n > 0 ? String(n) : 'GO!';
+    this.countN.classList.toggle('go', n <= 0);
+  }
+
+  hideCount() {
+    document.getElementById('hud-count').classList.remove('show');
+    this.lights.forEach((el) => el.classList.remove('on'));
+    this.countN.textContent = '';
+  }
+
+  /** A big centre banner that fades after a couple of seconds. */
+  showBanner(text, sub = '') {
+    this.banner.innerHTML = `<div class="banner-main">${text}</div>${sub ? `<div class="banner-sub">${sub}</div>` : ''}`;
+    this.banner.classList.add('show');
+    this._bannerTimer = 2.4;
+  }
+
+  tick(dt) {
+    if (this._bannerTimer > 0) {
+      this._bannerTimer -= dt;
+      if (this._bannerTimer <= 0) this.banner.classList.remove('show');
+    }
+  }
+
+  /** A small toast under the banner (e.g. PERFECT START, WALL! CHARGE LOST). */
+  showToast(text) {
+    this.toast.textContent = text;
+    this.toast.classList.add('show');
+    setTimeout(() => this.toast.classList.remove('show'), 1600);
+  }
+
+  /** Freeze the HUD at scripted values (shot mode). */
+  setStatic({ pos, lap, raceTime, bestLap, gap, section, speedKmh, charge, boosting }) {
+    this.update({ pos, lap, raceTime, bestLap, gap, section, speedKmh, charge, boosting });
+  }
+}
