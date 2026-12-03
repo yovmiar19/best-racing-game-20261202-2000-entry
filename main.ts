@@ -11,8 +11,9 @@
 // exits 1, printing every refusal it found instead of handing in a broken
 // entry.
 
-import { cpSync, existsSync, mkdirSync, rmSync, statSync, readdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, rmSync, statSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { buildDossier, DossierError } from './vendor/makefun-game.ts';
 
 const CAPS = {
@@ -25,7 +26,10 @@ const CAPS = {
 
 const DOSSIER_MAX_BYTES = 1572864; // 1.5 MiB, the gate's dossier cap
 const OUT = process.env.MAKEFUN_OUTPUT_DIR || '/output';
-const ROOT = process.cwd();
+// Resolve paths from this program's own location, never from the working
+// directory: the grader runs with cwd=/, so the working directory would
+// point at the filesystem root and the game/screenshots checks would refuse.
+const ROOT = fileURLToPath(new URL('.', import.meta.url));
 
 const refusals: string[] = [];
 const refuse = (why: string) => refusals.push(why);
@@ -61,6 +65,24 @@ function copyTree(src: string, dest: string): void {
   cpSync(src, dest, { recursive: true, dereference: false });
 }
 
+// The grader reads /output as a different user, so every file must be
+// world-readable (0644) and every directory world-readable + enterable
+// (0755) by the time the program exits. Copied files arrive 0444 (fine),
+// but cpSync creates destination directories fresh at 0777 & ~umask and
+// writeFileSync creates files at 0666 & ~umask — under a restrictive umask
+// (this shell's is 0007) that leaves directories 0770 and dossier.json
+// 0660, which the grader cannot read. Set them explicitly; /output itself
+// is never touched (it is a mount point the program may not chmod).
+function makeOutputWorldReadable(dir: string): void {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      chmodSync(p, 0o755);
+      makeOutputWorldReadable(p);
+    }
+  }
+}
+
 function main(): void {
   checkInputs();
   if (refusals.length > 0) {
@@ -68,8 +90,14 @@ function main(): void {
     process.exit(1);
   }
 
-  rmSync(OUT, { recursive: true, force: true });
+  // Clear only the entries inside OUT, never OUT itself: the grader's
+  // /output is a mount point that the program may not remove, rename,
+  // recreate or chmod, so removing it fails with EACCES. OUT starts
+  // empty in the grader, so this is a no-op there.
   mkdirSync(OUT, { recursive: true });
+  for (const entry of readdirSync(OUT)) {
+    rmSync(join(OUT, entry), { recursive: true, force: true });
+  }
   copyTree(join(ROOT, 'game'), join(OUT, 'game'));
   copyTree(join(ROOT, 'screenshots'), join(OUT, 'screenshots'));
 
@@ -89,6 +117,8 @@ function main(): void {
     process.exit(1);
   }
   writeFileSync(join(OUT, 'dossier.json'), dossier);
+  chmodSync(join(OUT, 'dossier.json'), 0o644);
+  makeOutputWorldReadable(OUT);
   console.log(`SHIBUYA DRIFT handed in to ${OUT} (dossier.json ${dossier.length} bytes)`);
 }
 
