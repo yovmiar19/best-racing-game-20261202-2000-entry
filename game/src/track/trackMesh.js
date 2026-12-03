@@ -44,13 +44,13 @@ export function buildTrackMesh(path, scene, def = null) {
     path.pointAt(s, p);
     path.tangentAt(s, t);
     path.normalAt(s, n);
-    const bank = path.bankAt(s);
-    // Bank rotates the road cross-section about the tangent.
-    const cosB = Math.cos(bank);
-    const sinB = Math.sin(bank);
+    const camber = path.camberAt(s);
+    // Camber rotates the road cross-section about the tangent.
+    const cosB = Math.cos(camber);
+    const sinB = Math.sin(camber);
     const lx = n.x * cosB;
     const lz = n.z * cosB;
-    const ly = sinB; // left edge rises when banked into a left turn
+    const ly = sinB; // left edge rises when cambered into a left turn
     positions.push(p.x - lx * HALF, p.y - ly * HALF, p.z - lz * HALF);
     positions.push(p.x + lx * HALF, p.y + ly * HALF, p.z + lz * HALF);
     normals.push(0, 1, 0, 0, 1, 0);

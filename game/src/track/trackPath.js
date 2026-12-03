@@ -23,9 +23,9 @@ export function sectionAt(u, sections = SECTIONS) {
 }
 
 export class TrackPath {
-  constructor(points = CONTROL_POINTS, sections = SECTIONS, bankedSweep = true) {
+  constructor(points = CONTROL_POINTS, sections = SECTIONS, camberedSweep = true) {
     this.sections = sections;
-    this.bankedSweep = bankedSweep; // only SCRAMBLE X banks its sweep in
+    this.camberedSweep = camberedSweep; // only SCRAMBLE X cambers its sweep in
     const pts = points.map(([x, y, z]) => new THREE.Vector3(x, y, z));
     this.curve = new THREE.CatmullRomCurve3(pts, true, 'centripetal', 0.5);
     this.length = this.curve.getLength();
@@ -76,11 +76,11 @@ export class TrackPath {
     return sum / 5;
   }
 
-  /** Banking angle (rad) at arc distance s — the fast Expressway Sweep banks in. */
-  bankAt(s) {
+  /** Camber angle (rad) at arc distance s — the fast Expressway Sweep cambers in. */
+  camberAt(s) {
     const c = this.curvatureAt(s);
     const u = this.wrapU(s / this.length);
-    const sweep = this.bankedSweep && u > 0.6 && u < 0.8 ? 1 : 0;
+    const sweep = this.camberedSweep && u > 0.6 && u < 0.8 ? 1 : 0;
     return THREE.MathUtils.clamp(c * 160, -0.16, 0.16) * (0.4 + 0.6 * sweep);
   }
 
@@ -99,12 +99,12 @@ export class TrackPath {
     return ((u % 1) + 1) % 1;
   }
 
-  /** Full frame (point, tangent, left normal, bank) at arc distance s. */
+  /** Full frame (point, tangent, left normal, camber) at arc distance s. */
   frameAt(s, out = {}) {
     out.point = this.pointAt(s, out.point);
     out.tangent = this.tangentAt(s, out.tangent);
     out.normal = this.normalAt(s, out.normal);
-    out.bank = this.bankAt(s);
+    out.camber = this.camberAt(s);
     return out;
   }
 }

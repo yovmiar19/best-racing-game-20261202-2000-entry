@@ -141,8 +141,8 @@ export class DriftPhysics {
     return Math.atan2(t.x, t.z) + this.heading;
   }
 
-  /** Banking roll at the car's position. */
-  bank() {
-    return this.path.bankAt(this.s);
+  /** Camber roll at the car's position. */
+  camber() {
+    return this.path.camberAt(this.s);
   }
 }

@@ -459,7 +459,7 @@ function update(dt) {
   // Models follow physics; wheels spin with speed; brake lights flare.
   for (const car of cars) {
     car.model.position.copy(car.physics.worldPosition());
-    car.model.rotation.set(0, car.physics.worldYaw(), car.physics.bank() + car.physics.heading * 0.12);
+    car.model.rotation.set(0, car.physics.worldYaw(), car.physics.camber() + car.physics.heading * 0.12);
     const spin = car.physics.speed * dt * 2.2;
     for (const w of car.model.userData.wheels) w.rotation.x += spin;
     const tailMat = car.model.userData.tailMat;

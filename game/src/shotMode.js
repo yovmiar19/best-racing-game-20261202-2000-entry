@@ -100,7 +100,7 @@ function placeCar(ctx, car, s, d, heading, speedKmh, charge = 0, lap = 2) {
   car.lapTracker.currentLapStart = 0;
   car.finished = false;
   car.model.position.copy(car.physics.worldPosition());
-  car.model.rotation.set(0, car.physics.worldYaw(), car.physics.bank());
+  car.model.rotation.set(0, car.physics.worldYaw(), car.physics.camber());
 }
 
 /** Apply shot N to the live game context. Returns the frozen camera pose. */
