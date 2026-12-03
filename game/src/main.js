@@ -529,6 +529,7 @@ function update(dt) {
     boosting: pp.boostTimer > 0,
     tow: playerInTow,
     surface: surface.label,
+    grip: surface.top,
   });
   tower.update(order, playerInTow);
   hud.tick(dt);

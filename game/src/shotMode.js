@@ -136,7 +136,7 @@ export function applyShotMode(shot, ctx) {
     hud.hideGridCards();
     hud.setStatic({
       pos: 2, lap: 2, raceTime: 76.3, bestLap: 61.8, gap: 0.21,
-      section: 'Scramble Hairpin · CROSSWALK PAINT', speedKmh: 186, charge: 0.85, boosting: false,
+      section: 'Scramble Hairpin', surface: 'CROSSWALK PAINT', grip: 0.97, speedKmh: 186, charge: 0.85, boosting: false,
     });
     updateBillboard(billboard, 2, 2, 3);
     chase.snap(player.physics.worldPosition(), player.physics.worldYaw());
@@ -146,7 +146,9 @@ export function applyShotMode(shot, ctx) {
   if (shot === 2) {
     // START GRID: SCRAMBLE X, 0:00.0 — all four cars side by side under
     // the gantry, building screen on "1", gantry on yellow, one stat card
-    // per car along the bottom.
+    // per car along the bottom. All five countdown lights are on: in
+    // live play the lights fill (5 x 0.55 s) before the numbers start,
+    // so at "1" every lamp is lit — three lit would never occur then.
     ctx.loadTrack('scramble');
     const { path, race, hud, fx, billboard } = ctx;
     const grid = [
@@ -162,13 +164,13 @@ export function applyShotMode(shot, ctx) {
       for (let i = 0; i < 6; i++) fx.smoke.spawn(w.right, 0xffffff, 1.2);
     }
     race.state = 'countdown';
-    hud.setLights(3);
+    hud.setLights(5);
     hud.setCount(1);
     hud.showGridCards(ctx.cars);
     setGantryPhase(ctx.gantryLamps, 'yellow');
     hud.setStatic({
       pos: 4, lap: 1, raceTime: 0, bestLap: null, gap: 0,
-      section: 'Neon Canyon', speedKmh: 0, charge: 0, boosting: false,
+      section: 'Neon Canyon', surface: 'ASPHALT', grip: 1, speedKmh: 0, charge: 0, boosting: false,
     });
     updateBillboard(billboard, 4, 1, 3);
     updateBillboardCountdown(billboard, '1', 'SCRAMBLE X');
@@ -188,17 +190,19 @@ export function applyShotMode(shot, ctx) {
   }
 
   if (shot === 3) {
-    // GREEN APEX: YOKOCHO KNOT, Lap 1/3 — approaching the Plate Hairpin
-    // with the brake lights on, all three signal boards red, the apex
-    // post just flipped green, lanterns overhead.
+    // GREEN APEX: YOKOCHO KNOT, Lap 1/3 — the player is right AT the
+    // Plate Hairpin apex, having braked early: the apex post is green,
+    // the +25% Spark bonus is earned, brake lights still on, lanterns
+    // overhead. The callout may only claim the bonus at the apex, so
+    // the car sits on it, not 30 m short of it.
     ctx.loadTrack('yokocho');
     const { path, race, hud, fx, billboard } = ctx;
     const L = path.length;
     const apexS = 0.32 * L;
-    // Braking for the hairpin, close enough to see across the turn: the
-    // last signal board ahead on the right edge, the green apex post
-    // across the corner, lanterns overhead.
-    placeCar(ctx, player, apexS - 30, -1.6, -0.3, 92, 0.6, 1);
+    // On the apex itself, slowed by the early braking (92 km/h 30 m
+    // out, 64 at the post); the charge already holds the +25% bonus
+    // the green clip paid (0.60 + 0.25).
+    placeCar(ctx, player, apexS, -1.6, -0.3, 64, 0.85, 1);
     placeCar(ctx, hotaru, apexS + 14, 1.4, -0.2, 88, 0.4, 1);
     placeCar(ctx, raijin, apexS - 75, 2.0, 0.05, 84, 0.3, 1);
     placeCar(ctx, mame, apexS - 92, -2.6, 0.02, 80, 0.2, 1);
@@ -207,38 +211,40 @@ export function applyShotMode(shot, ctx) {
       const tm = c.model.userData.tailMat;
       if (tm) tm.emissiveIntensity = 5.5;
     }
-    // The apex state the camera catches: braked by the first board, so
-    // the post is green and the boards are lit red.
+    // The apex state the camera catches: braked by the first board and
+    // the green clip already made, so the post burns green and the
+    // boards behind stay lit red.
     const zone = ctx.apex.zones[0];
     if (zone) {
-      zone.state = 'armed';
+      zone.state = 'done';
       zone.apexGreen = true;
       zone.lit = true;
     }
     updateApexSignals(ctx.apexSignals, ctx.apex);
-    seedSkids(ctx, player, apexS - 68, apexS - 30);
+    seedSkids(ctx, player, apexS - 68, apexS);
     for (const c of ctx.cars) seedTrail(ctx, c);
     race.state = 'racing';
-    race.time = 18.5;
+    race.time = 19.9;
     hud.hideCount();
     hud.hideGridCards();
-    hud.showCallout('GREEN APEX · SPARK +25%');
+    hud.showCallout('EARLY BRAKE → GREEN APEX · SPARK +25%');
     hud.setStatic({
-      pos: 2, lap: 1, raceTime: 18.5, bestLap: null, gap: 0.42,
-      section: 'Plate Hairpin · STEEL PLATES', speedKmh: 92, charge: 0.6, boosting: false,
+      pos: 2, lap: 1, raceTime: 19.9, bestLap: null, gap: 0.42,
+      section: 'Plate Hairpin', surface: 'STEEL PLATES', grip: 0.94, speedKmh: 64, charge: 0.85, boosting: false,
     });
     updateBillboard(billboard, 2, 1, 3);
     // Camera just behind and above the player, near the centreline so no
-    // lamp post blocks the lens: the player braking mid-frame, the last
-    // signal board and the green apex post across the corner ahead,
-    // the lantern strings overhead.
-    const cf = path.frameAt(apexS - 48);
+    // lamp post blocks the lens: the player on the apex mid-frame, the
+    // green apex post just beyond it, the last signal board ahead on the
+    // right edge, the lantern strings overhead. The lens sits 20 m back
+    // so the car still reads large at the apex.
+    const cf = path.frameAt(apexS - 20);
     const camPos = {
       x: cf.point.x + cf.normal.x * 2,
-      y: cf.point.y + 5,
+      y: cf.point.y + 4.5,
       z: cf.point.z + cf.normal.z * 2,
     };
-    const look = path.pointAt(apexS + 2);
+    const look = path.pointAt(apexS + 3);
     return { frozen: true, camera: { pos: camPos, look: { x: look.x, y: look.y + 1.5, z: look.z } } };
   }
 
@@ -262,7 +268,7 @@ export function applyShotMode(shot, ctx) {
   hud.hideGridCards();
   hud.setStatic({
     pos: 1, lap: 3, raceTime: 181.5, bestLap: 59.3, gap: 0,
-    section: 'Neon Canyon', speedKmh: 121, charge: 0, boosting: false,
+    section: 'Neon Canyon', surface: 'ASPHALT', grip: 1, speedKmh: 121, charge: 0, boosting: false,
   });
   updateBillboard(billboard, 1, 3, 3);
   const results = [

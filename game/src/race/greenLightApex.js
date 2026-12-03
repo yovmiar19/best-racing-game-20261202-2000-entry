@@ -67,12 +67,12 @@ export class GreenLightApex {
           if (z.apexGreen) {
             player.charge = Math.min(1, player.charge + APEX_BONUS_CHARGE);
             car.apexTow = APEX_TOW_SECONDS;
-            const callout = { text: 'GREEN APEX · SPARK +25%', green: true };
+            const callout = { text: 'EARLY BRAKE → GREEN APEX · SPARK +25%', green: true };
             this.lastCallout = callout;
             this.calloutAt = raceTime;
             return callout;
           }
-          const callout = { text: 'LATE — RED APEX', green: false };
+          const callout = { text: 'LATE BRAKE — RED APEX', green: false };
           this.lastCallout = callout;
           this.calloutAt = raceTime;
           return callout;

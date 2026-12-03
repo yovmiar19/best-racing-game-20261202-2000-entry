@@ -58,7 +58,8 @@ export class Hud {
     this.best.textContent = `BEST ${formatTime(state.bestLap)}`;
     this.gapTxt.textContent = state.pos === 1 ? 'LEADER' : `+${state.gap.toFixed(1)}s`;
     if (state.tow) this.gapTxt.textContent = `TOW ${this.gapTxt.textContent}`;
-    this.sectionTxt.textContent = state.surface ? `${state.section} · ${state.surface}` : state.section;
+    const grip = typeof state.grip === 'number' ? ` · GRIP ${state.grip.toFixed(2)}` : '';
+    this.sectionTxt.textContent = state.surface ? `${state.section} · ${state.surface}${grip}` : state.section;
     this.speedEl.textContent = Math.round(state.speedKmh);
     const charge = Math.max(0, Math.min(1, state.charge));
     this.chargeEl.style.strokeDashoffset = `${this.chargeCirc * (1 - charge)}`;
@@ -155,7 +156,7 @@ export class Hud {
   }
 
   /** Freeze the HUD at scripted values (shot mode). */
-  setStatic({ pos, lap, raceTime, bestLap, gap, section, speedKmh, charge, boosting }) {
-    this.update({ pos, lap, raceTime, bestLap, gap, section, speedKmh, charge, boosting });
+  setStatic({ pos, lap, raceTime, bestLap, gap, section, surface, grip, speedKmh, charge, boosting }) {
+    this.update({ pos, lap, raceTime, bestLap, gap, section, surface, grip, speedKmh, charge, boosting });
   }
 }
