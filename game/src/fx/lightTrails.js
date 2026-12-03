@@ -29,7 +29,10 @@ export class LightTrail {
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide,
-      uniforms: { uColor: { value: new THREE.Color(color) } },
+      uniforms: {
+        uColor: { value: new THREE.Color(color) },
+        uBright: { value: 1 },
+      },
       vertexShader: `
         attribute float alpha;
         varying float vAlpha;
@@ -39,9 +42,10 @@ export class LightTrail {
         }`,
       fragmentShader: `
         uniform vec3 uColor;
+        uniform float uBright;
         varying float vAlpha;
         void main() {
-          gl_FragColor = vec4(uColor, vAlpha);
+          gl_FragColor = vec4(uColor, vAlpha * uBright);
         }`,
     });
     this.mesh = new THREE.Mesh(geo, this.mat);
@@ -83,5 +87,10 @@ export class LightTrail {
     this.left.length = 0;
     this.right.length = 0;
     this.mesh.geometry.setDrawRange(0, 0);
+  }
+
+  /** Brighten the ribbon while its car rides a tow (slipstream). */
+  setBright(f) {
+    this.mat.uniforms.uBright.value = f;
   }
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
-<title>SHIBUYA DRIFT — Hikari-chō Loop</title>
+<title>SHIBUYA DRIFT — Shibuya Night Cup</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #0b1038;
@@ -67,6 +67,28 @@
     letter-spacing: 2px; color: #ffe14d; text-shadow: 0 2px 10px rgba(0,0,0,.8); opacity: 0; transition: opacity .2s; }
   #hud-toast.show { opacity: 1; }
 
+  /* ---- Timing tower (billboard signage, left edge) ---- */
+  #hud-tower { position: absolute; left: 18px; top: 150px; min-width: 210px;
+    background: rgba(10,10,28,.72); border: 1px solid rgba(255,225,77,.45); border-radius: 14px;
+    padding: 10px 12px; backdrop-filter: blur(2px); }
+  .tower-head { font-size: 13px; font-weight: 900; letter-spacing: 3px; color: #ffe14d; margin-bottom: 6px; }
+  .tower-row { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; padding: 3px 0; color: #e8ecff; }
+  .tower-row.me { color: #ffe14d; }
+  .tower-pos { width: 26px; color: #7df9ff; }
+  .tower-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; }
+  .tower-name { flex: 1; letter-spacing: 1px; }
+  .tower-gap { color: #9aa3c7; font-size: 15px; }
+
+  /* ---- Grid stat cards (countdown only, bottom centre) ---- */
+  #hud-grid-cards { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
+    display: none; gap: 10px; }
+  #hud-grid-cards.show { display: flex; }
+  .grid-card { background: rgba(10,10,28,.78); border: 1px solid rgba(125,249,255,.35); border-radius: 12px;
+    padding: 8px 12px; font-size: 13px; font-weight: 700; color: #c9d2ff; line-height: 1.5; min-width: 128px; }
+  .grid-card.me { border-color: #ff2e88; box-shadow: 0 0 18px rgba(255,46,136,.45); }
+  .grid-card span { display: block; }
+  .grid-name { font-size: 16px; font-weight: 900; letter-spacing: 1px; }
+
   /* ---- Menus / results ---- */
   #menu, #results { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
     background: linear-gradient(180deg, rgba(11,16,56,.82), rgba(44,26,110,.78)); z-index: 10; }
@@ -81,6 +103,17 @@
   .title-main span { color: #ff2e88; }
   .title-sub { font-size: 20px; color: #e8ecff; margin-bottom: 22px; }
   .car-row { display: flex; gap: 12px; justify-content: center; margin-bottom: 22px; }
+  .track-row { display: flex; gap: 12px; justify-content: center; margin-bottom: 16px; }
+  .track-card { width: 240px; background: rgba(10,10,28,.8); border: 2px solid rgba(125,249,255,.25); border-radius: 14px;
+    color: #fff; padding: 12px 10px; cursor: pointer; text-align: center; font-family: inherit; }
+  .track-card:hover { border-color: #7df9ff; }
+  .track-card.selected { border-color: #ffe14d; box-shadow: 0 0 24px rgba(255,225,77,.4); background: rgba(40,32,12,.9); }
+  .track-name { display: block; font-size: 19px; font-weight: 900; letter-spacing: 1px; color: #ffe14d; }
+  .track-tag { display: block; font-size: 13px; color: #c9d2ff; font-weight: 700; margin-top: 2px; }
+  #cup-btn { font-family: inherit; font-size: 15px; font-weight: 800; letter-spacing: 2px;
+    color: #7df9ff; background: transparent; border: 2px solid rgba(125,249,255,.5); border-radius: 12px;
+    padding: 10px 26px; cursor: pointer; margin-top: 12px; display: block; margin-left: auto; margin-right: auto; }
+  #cup-btn.on { color: #ffe14d; border-color: #ffe14d; box-shadow: 0 0 18px rgba(255,225,77,.35); }
   .car-card { width: 180px; background: rgba(10,10,28,.8); border: 2px solid rgba(125,249,255,.25); border-radius: 14px;
     color: #fff; padding: 14px 10px; cursor: pointer; text-align: center; font-family: inherit; }
   .car-card:hover { border-color: #7df9ff; }
@@ -111,7 +144,7 @@
   <canvas id="game"></canvas>
   <div id="fx"></div>
   <div id="hud"></div>
-  <div id="hud-minimap-wrap"><span class="hud-label">HIKARI-CHŌ LOOP</span><canvas id="minimap" width="190" height="150"></canvas></div>
+  <div id="hud-minimap-wrap"><span class="hud-label">SCRAMBLE X</span><canvas id="minimap" width="190" height="150"></canvas></div>
   <div id="menu"></div>
   <div id="results"></div>
 </div>

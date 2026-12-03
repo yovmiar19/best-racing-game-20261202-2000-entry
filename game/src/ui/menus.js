@@ -1,8 +1,9 @@
-// SHIBUYA DRIFT — menus: the title screen with car select, the pause
-// overlay, and the shared panel shell. Mouse (and Enter) only; driving is
-// keyboard. The title shows the four cars with their stats so the pick
-// means something before the lights go out.
+// SHIBUYA DRIFT — menus: the title screen with car select, track select
+// and the Night Cup, the pause overlay, and the shared panel shell. Mouse
+// (and Enter) only; driving is keyboard. The title shows the four cars with
+// their stats so the pick means something before the lights go out.
 import { CAR_SPECS, statBar } from '../cars/carSpecs.js';
+import { TRACKS } from '../track/trackRegistry.js';
 
 export class Menus {
   constructor(onStart, onResume, onQuit) {
@@ -10,27 +11,40 @@ export class Menus {
     this.onResume = onResume;
     this.onQuit = onQuit;
     this.selected = 'kaze';
+    this.track = 'scramble';
+    this.cup = false;
     this.root = document.getElementById('menu');
     this.renderTitle();
   }
 
   renderTitle() {
-    const cards = CAR_SPECS.map(
-      (c) => `
+    const cards = CAR_SPECS.map((c) => {
+      const top = 168 + (c.top - 3) * 6;
+      const weight = Math.round(880 + c.length * 90 + c.height * 120);
+      return `
       <button class="car-card ${c.id === this.selected ? 'selected' : ''}" data-car="${c.id}">
         <span class="car-swatch" style="background:#${c.body.toString(16).padStart(6, '0')};box-shadow:0 0 18px #${c.underglow.toString(16).padStart(6, '0')}"></span>
         <span class="car-name">${c.name}</span>
         <span class="car-tag">${c.tag}</span>
-        <span class="car-stats">TOP ${statBar(c.top)}<br>ACC ${statBar(c.accel)}<br>GRP ${statBar(c.grip)}<br>DRF ${statBar(c.drift)}</span>
+        <span class="car-stats">TOP ${top} km/h<br>LAUNCH ${statBar(c.accel)}<br>SPARK ${statBar(c.drift)}<br>GRIP ${statBar(c.grip)} &middot; ${weight} kg</span>
+      </button>`;
+    }).join('');
+    const tracks = TRACKS.map(
+      (t) => `
+      <button class="track-card ${t.id === this.track ? 'selected' : ''}" data-track="${t.id}">
+        <span class="track-name">${t.name}</span>
+        <span class="track-tag">${t.tagline}</span>
       </button>`,
     ).join('');
     this.root.innerHTML = `
       <div class="menu-inner">
-        <div class="title-kicker">HIKARI-CHŌ LOOP &middot; 3 LAPS &middot; 4 CARS</div>
+        <div class="title-kicker">SHIBUYA NIGHT CUP &middot; 3 TRACKS &middot; 3 LAPS &middot; 4 CARS</div>
         <h1 class="title-main">SHIBUYA<br><span>DRIFT</span></h1>
         <p class="title-sub">Brake early. Slide clean. Turn your drift into boost.</p>
+        <div class="track-row">${tracks}</div>
         <div class="car-row">${cards}</div>
-        <button id="start-btn">START ENGINE</button>
+        <button id="start-btn">${this.cup ? 'START NIGHT CUP' : 'START ENGINE'}</button>
+        <button id="cup-btn" class="${this.cup ? 'on' : ''}">${this.cup ? 'NIGHT CUP: ON — 3 races, points decide it' : 'NIGHT CUP: OFF — one race'}</button>
         <div class="title-controls">Arrows / WASD drive &nbsp;&middot;&nbsp; SPACE handbrake &nbsp;&middot;&nbsp; SHIFT boost &nbsp;&middot;&nbsp; R reset &nbsp;&middot;&nbsp; ESC pause</div>
       </div>`;
     this.root.classList.add('show');
@@ -40,12 +54,23 @@ export class Menus {
         this.renderTitle();
       });
     });
+    this.root.querySelectorAll('.track-card').forEach((el) => {
+      el.addEventListener('click', () => {
+        this.track = el.dataset.track;
+        this.cup = false;
+        this.renderTitle();
+      });
+    });
+    document.getElementById('cup-btn').addEventListener('click', () => {
+      this.cup = !this.cup;
+      this.renderTitle();
+    });
     document.getElementById('start-btn').addEventListener('click', () => this.start());
   }
 
   start() {
     this.root.classList.remove('show');
-    this.onStart(this.selected);
+    this.onStart(this.selected, this.track, this.cup);
   }
 
   showPause() {

@@ -3,11 +3,18 @@
 // The scenes are built from the game's own physics state, HUD and FX —
 // nothing is composited or borrowed. After setup the game freezes so the
 // frame is identical every time it is captured.
+// ONE-RACE TIMELINE (the three SCRAMBLE X shots): lap 1 = 61.8, lap 2 =
+// 60.4, lap 3 = 59.3, total 181.5. Shot 2 sits at 0:00.0 (lap 1), shot 1
+// at 76.3 (24% into lap 2), shot 4 at 181.5 (lap 3 done) — strictly
+// increasing. Shot 3 is on YOKOCHO KNOT, a different track, and its HUD
+// names the track so it cannot be mistaken for an inconsistency.
 import { CONFIG } from './config.js';
 import { sectionAt } from './track/trackPath.js';
 import { formatTime } from './track/checkpoints.js';
 import { renderResults } from './ui/results.js';
 import { updateBillboard } from './track/cityScenery.js';
+import { updateBillboardCountdown, setGantryPhase } from './race/startSequence.js';
+import { updateApexSignals } from './race/apexSignals.js';
 
 /** Rear-wheel world positions for a car (for smoke and skid marks). */
 function wheelPoints(car) {
@@ -21,22 +28,6 @@ function wheelPoints(car) {
     x: p.x + right.x * side * (W / 2) + fwd.x * (-L * 0.32),
     y: p.y,
     z: p.z + right.z * side * (W / 2) + fwd.z * (-L * 0.32),
-  });
-  return { left: mk(-1), right: mk(1) };
-}
-
-/** Tail-light world positions for a car (for the light trails). */
-function tailPoints(car) {
-  const p = car.physics.worldPosition();
-  const yaw = car.physics.worldYaw();
-  const fwd = { x: Math.sin(yaw), z: Math.cos(yaw) };
-  const right = { x: Math.cos(yaw), z: -Math.sin(yaw) };
-  const W = car.spec.width;
-  const L = car.spec.length;
-  const mk = (side) => ({
-    x: p.x + right.x * side * (W * 0.32) + fwd.x * (-L * 0.46),
-    y: p.y + car.spec.height * 0.52,
-    z: p.z + right.z * side * (W * 0.32) + fwd.z * (-L * 0.46),
   });
   return { left: mk(-1), right: mk(1) };
 }
@@ -64,6 +55,7 @@ function seedSkids(ctx, car, fromS, toS) {
       car.spec.id,
       { x: cx - f.normal.x * w, y: f.point.y, z: cz - f.normal.z * w },
       { x: cx + f.normal.x * w, y: f.point.y, z: cz + f.normal.z * w },
+      car.spec.trail,
     );
   }
 }
@@ -87,11 +79,11 @@ function seedTrail(ctx, car) {
 }
 
 /** Puff smoke along an arc (a drift that just happened). */
-function seedSmoke(ctx, fromS, toS, d, n = 26) {
+function seedSmoke(ctx, fromS, toS, d, n = 26, tint = 0xff5c9d) {
   for (let i = 0; i < n; i++) {
     const s = fromS + ((toS - fromS) * i) / n;
     const p = trackPoint(ctx.path, s, d, 0.3);
-    ctx.fx.smoke.spawn(p, 0xcfd4ff, 1.8);
+    ctx.fx.smoke.spawn(p, tint, 1.8);
   }
 }
 
@@ -111,43 +103,40 @@ function placeCar(ctx, car, s, d, heading, speedKmh, charge = 0, lap = 2) {
   car.model.rotation.set(0, car.physics.worldYaw(), car.physics.bank());
 }
 
-/** Sync a car model's transform from its physics (used after placing). */
-function syncModel(car) {
-  car.model.position.copy(car.physics.worldPosition());
-  car.model.rotation.set(0, car.physics.worldYaw(), car.physics.bank());
-}
-
 /** Apply shot N to the live game context. Returns the frozen camera pose. */
 export function applyShotMode(shot, ctx) {
-  const { path, cars, race, hud, chase, fx, billboard } = ctx;
-  const L = path.length;
-  const byId = (id) => cars.find((c) => c.spec.id === id);
+  const byId = (id) => ctx.cars.find((c) => c.spec.id === id);
   const player = byId('kaze');
   const hotaru = byId('hotaru');
   const raijin = byId('raijin');
   const mame = byId('mame');
-  race.state = 'racing';
-  race.time = 0;
 
   if (shot === 1) {
-    // COVER: KAZE R mid-drift on the Scramble Hairpin, HOTARU alongside.
-    // ONE-RACE TIMELINE (all four shots): lap 1 = 61.8, lap 2 = 60.4,
-    // lap 3 = 59.3, total 181.5. This shot sits 24% into lap 2, so its
-    // elapsed is lap1 + 0.24 * lap2 = 76.3 and its BEST is lap 1 alone.
+    // COVER: SCRAMBLE X, Lap 2/3 — KAZE R mid-drift on the crosswalk
+    // stripes of the Scramble Hairpin, HOTARU just ahead in the tow
+    // ribbon, RAIJIN alongside, Spark meter glowing.
+    ctx.loadTrack('scramble');
+    const { path, race, hud, chase, fx, billboard } = ctx;
+    const L = path.length;
     const hairS = 0.24 * L;
-    placeCar(ctx, player, hairS, -2.4, -0.55, 164, 0.85, 2);
-    placeCar(ctx, hotaru, hairS - 2, 1.9, -0.42, 151, 0.7, 2);
-    placeCar(ctx, raijin, hairS - 26, 2.2, -0.1, 158, 0.3, 2);
-    placeCar(ctx, mame, hairS - 44, -3.0, 0.05, 142, 0.2, 2);
+    placeCar(ctx, player, hairS, -2.4, -0.55, 186, 0.85, 2);
+    placeCar(ctx, hotaru, hairS + 12, 1.9, -0.42, 178, 0.7, 2);
+    placeCar(ctx, raijin, hairS - 6, 2.2, -0.1, 182, 0.3, 2);
+    placeCar(ctx, mame, hairS - 44, -3.0, 0.05, 172, 0.2, 2);
     seedSkids(ctx, player, hairS - 46, hairS + 2);
-    seedSkids(ctx, hotaru, hairS - 40, hairS - 2);
-    seedSmoke(ctx, hairS - 40, hairS + 2, -2.4, 40);
-    for (const c of cars) seedTrail(ctx, c);
+    seedSkids(ctx, hotaru, hairS - 40, hairS + 12);
+    seedSmoke(ctx, hairS - 40, hairS + 2, -2.4, 40, 0xff5c9d);
+    for (const c of ctx.cars) seedTrail(ctx, c);
+    // The tow ribbon, live: the player sits in HOTARU's wake.
+    ctx.tow.update(player, ctx.cars, path);
+    fx.trails[player.spec.id].setBright(2.2);
+    race.state = 'racing';
     race.time = 76.3;
     hud.hideCount();
+    hud.hideGridCards();
     hud.setStatic({
-      pos: 2, lap: 2, raceTime: 76.3, bestLap: 61.8, gap: 0.8,
-      section: 'Scramble Hairpin', speedKmh: 164, charge: 0.85, boosting: false,
+      pos: 2, lap: 2, raceTime: 76.3, bestLap: 61.8, gap: 0.21,
+      section: 'Scramble Hairpin · CROSSWALK PAINT', speedKmh: 186, charge: 0.85, boosting: false,
     });
     updateBillboard(billboard, 2, 2, 3);
     chase.snap(player.physics.worldPosition(), player.physics.worldYaw());
@@ -155,7 +144,11 @@ export function applyShotMode(shot, ctx) {
   }
 
   if (shot === 2) {
-    // START GRID: all four cars under the gantry, 3 of 5 lights, big "2".
+    // START GRID: SCRAMBLE X, 0:00.0 — all four cars side by side under
+    // the gantry, building screen on "1", gantry on yellow, one stat card
+    // per car along the bottom.
+    ctx.loadTrack('scramble');
+    const { path, race, hud, fx, billboard } = ctx;
     const grid = [
       [player, 16, -3.1],
       [raijin, 16, 3.1],
@@ -170,12 +163,16 @@ export function applyShotMode(shot, ctx) {
     }
     race.state = 'countdown';
     hud.setLights(3);
-    hud.setCount(2);
+    hud.setCount(1);
+    hud.showGridCards(ctx.cars);
+    updateBillboardCountdown(billboard, '1', 'SCRAMBLE X');
+    setGantryPhase(ctx.gantryLamps, 'yellow');
     hud.setStatic({
       pos: 4, lap: 1, raceTime: 0, bestLap: null, gap: 0,
       section: 'Neon Canyon', speedKmh: 0, charge: 0, boosting: false,
     });
     updateBillboard(billboard, 4, 1, 3);
+    updateBillboardCountdown(billboard, '1', 'SCRAMBLE X');
     // Camera on the track centreline's far side (lateral +9), pulled back
     // and up: from the left the bridge pillar beside the start straight
     // hides the sign's left half, and each step toward the centre hid more
@@ -192,45 +189,78 @@ export function applyShotMode(shot, ctx) {
   }
 
   if (shot === 3) {
-    // OVERPASS: the field bunched on the bridge, the canyon straight below.
-    const bridgeS = 0.552 * L;
-    placeCar(ctx, player, bridgeS + 10, -1.8, 0.02, 148, 0.4, 2);
-    placeCar(ctx, hotaru, bridgeS + 4, 1.4, -0.04, 152, 0.55, 2);
-    placeCar(ctx, raijin, bridgeS - 3, -0.6, 0.05, 146, 0.3, 2);
-    placeCar(ctx, mame, bridgeS - 10, 2.4, -0.02, 139, 0.2, 2);
-    for (const c of cars) seedTrail(ctx, c);
-    race.time = 95.0;
+    // GREEN APEX: YOKOCHO KNOT, Lap 1/3 — approaching the Plate Hairpin
+    // with the brake lights on, all three signal boards red, the apex
+    // post just flipped green, lanterns overhead.
+    ctx.loadTrack('yokocho');
+    const { path, race, hud, fx, billboard } = ctx;
+    const L = path.length;
+    const apexS = 0.32 * L;
+    // Braking for the hairpin, close enough to see across the turn: the
+    // last signal board ahead on the right edge, the green apex post
+    // across the corner, lanterns overhead.
+    placeCar(ctx, player, apexS - 30, -1.6, -0.3, 92, 0.6, 1);
+    placeCar(ctx, hotaru, apexS + 14, 1.4, -0.2, 88, 0.4, 1);
+    placeCar(ctx, raijin, apexS - 75, 2.0, 0.05, 84, 0.3, 1);
+    placeCar(ctx, mame, apexS - 92, -2.6, 0.02, 80, 0.2, 1);
+    // Brake lights on: flare every car's tail-light bar.
+    for (const c of ctx.cars) {
+      const tm = c.model.userData.tailMat;
+      if (tm) tm.emissiveIntensity = 5.5;
+    }
+    // The apex state the camera catches: braked by the first board, so
+    // the post is green and the boards are lit red.
+    const zone = ctx.apex.zones[0];
+    if (zone) {
+      zone.state = 'armed';
+      zone.apexGreen = true;
+      zone.lit = true;
+    }
+    updateApexSignals(ctx.apexSignals, ctx.apex);
+    seedSkids(ctx, player, apexS - 68, apexS - 30);
+    for (const c of ctx.cars) seedTrail(ctx, c);
+    race.state = 'racing';
+    race.time = 18.5;
+    hud.hideCount();
+    hud.hideGridCards();
+    hud.showCallout('GREEN APEX · SPARK +25%');
     hud.setStatic({
-      pos: 3, lap: 2, raceTime: 95.0, bestLap: 61.8, gap: 1.2,
-      section: 'Overpass', speedKmh: 148, charge: 0.4, boosting: false,
+      pos: 2, lap: 1, raceTime: 18.5, bestLap: null, gap: 0.42,
+      section: 'Plate Hairpin · STEEL PLATES', speedKmh: 92, charge: 0.6, boosting: false,
     });
-    updateBillboard(billboard, 3, 2, 3);
-    // Camera past the pack, looking back along the bridge: the bunched field
-    // in the mid-ground, the crossing and the canyon straight below behind it.
-    const f = path.frameAt(bridgeS + 22);
+    updateBillboard(billboard, 2, 1, 3);
+    // Camera just behind and above the player, near the centreline so no
+    // lamp post blocks the lens: the player braking mid-frame, the last
+    // signal board and the green apex post across the corner ahead,
+    // the lantern strings overhead.
+    const cf = path.frameAt(apexS - 48);
     const camPos = {
-      x: f.point.x + f.normal.x * 6.5,
-      y: f.point.y + 3.2,
-      z: f.point.z + f.normal.z * 6.5,
+      x: cf.point.x + cf.normal.x * 2,
+      y: cf.point.y + 5,
+      z: cf.point.z + cf.normal.z * 2,
     };
-    const look = path.pointAt(bridgeS - 2);
-    return { frozen: true, camera: { pos: camPos, look: { x: look.x, y: look.y + 1, z: look.z } } };
+    const look = path.pointAt(apexS + 2);
+    return { frozen: true, camera: { pos: camPos, look: { x: look.x, y: look.y + 1.5, z: look.z } } };
   }
 
-  // Shot 4: FINISH — approaching the checkered arch, confetti, big 1ST, table.
-  // The player sits just before the arch so the gantry and the confetti above
-  // it stay in frame; the results table does the shouting, not a banner.
+  // Shot 4: FINISH — SCRAMBLE X, after Lap 3/3. The player crosses the
+  // checkered neon finish gate with HOTARU a nose behind; the results
+  // panel (off the road) shows 1st by 0.08s, final times, best lap and
+  // the Night Cup points table after round 1.
+  ctx.loadTrack('scramble');
+  const { path, race, hud, fx, billboard } = ctx;
   const archS = 30;
   placeCar(ctx, player, archS - 8, 0.5, 0.02, 121, 0, 3);
-  placeCar(ctx, hotaru, archS - 17, -2.2, 0.05, 118, 0, 3);
+  placeCar(ctx, hotaru, archS - 13, 2.4, 0.05, 118, 0, 3);
   placeCar(ctx, raijin, archS - 24, 2.4, -0.03, 116, 0, 3);
   placeCar(ctx, mame, archS - 32, -1.0, 0.02, 112, 0, 3);
-  for (const c of cars) seedTrail(ctx, c);
+  for (const c of ctx.cars) seedTrail(ctx, c);
   const archPoint = path.pointAt(archS);
   fx.confetti.launch({ x: archPoint.x, y: archPoint.y + 4, z: archPoint.z });
   race.time = 181.5;
   race.state = 'finished';
   hud.hideCount();
+  hud.hideGridCards();
   hud.setStatic({
     pos: 1, lap: 3, raceTime: 181.5, bestLap: 59.3, gap: 0,
     section: 'Neon Canyon', speedKmh: 121, charge: 0, boosting: false,
@@ -238,11 +268,22 @@ export function applyShotMode(shot, ctx) {
   updateBillboard(billboard, 1, 3, 3);
   const results = [
     { pos: 1, name: 'KAZE R', spec: player.spec, total: 181.5, gap: null, bestLap: 59.3 },
-    { pos: 2, name: 'HOTARU', spec: hotaru.spec, total: 182.3, gap: null, bestLap: 59.9 },
+    { pos: 2, name: 'HOTARU', spec: hotaru.spec, total: 181.58, gap: null, bestLap: 59.9 },
     { pos: 3, name: 'RAIJIN GT', spec: raijin.spec, total: 182.9, gap: null, bestLap: 60.4 },
     { pos: 4, name: 'MAME-BOX', spec: mame.spec, total: 183.4, gap: null, bestLap: 61.1 },
   ];
-  renderResults(results, 'KAZE R');
+  results.trackName = 'SCRAMBLE X';
+  const cupBlock = {
+    rows: [
+      { name: 'KAZE R', spec: player.spec, points: 25 },
+      { name: 'HOTARU', spec: hotaru.spec, points: 18 },
+      { name: 'RAIJIN GT', spec: raijin.spec, points: 15 },
+      { name: 'MAME-BOX', spec: mame.spec, points: 12 },
+    ],
+    round: 1,
+    total: 3,
+  };
+  renderResults(results, 'KAZE R', cupBlock);
   hud.hideDriving();
   // Fixed side camera, back at the proven wide pose (the closer pose put
   // a trackside building between the lens and the gantry): the player

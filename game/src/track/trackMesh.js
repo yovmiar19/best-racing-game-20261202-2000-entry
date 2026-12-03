@@ -23,8 +23,10 @@ export function makeGlowTexture(inner = 'rgba(255,255,255,1)', outer = 'rgba(255
   return tex;
 }
 
-/** Build the whole track mesh group and add it to the scene. */
-export function buildTrackMesh(path, scene) {
+/** Build the whole track mesh group and add it to the scene.
+ *  `def` is the track registry entry: it picks the kerb ranges, the zebra
+ *  crossing, the bridge pillars and the road tint for this circuit. */
+export function buildTrackMesh(path, scene, def = null) {
   const group = new THREE.Group();
   group.name = 'TrackMesh';
 
@@ -64,7 +66,7 @@ export function buildTrackMesh(path, scene) {
   roadGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   roadGeo.setIndex(indices);
   const roadMat = new THREE.MeshStandardMaterial({
-    color: CONFIG.roadColor,
+    color: def ? def.roadTint : CONFIG.roadColor,
     roughness: 0.45,
     metalness: 0.05,
   });
@@ -79,13 +81,14 @@ export function buildTrackMesh(path, scene) {
   addRibbon(group, path, -HALF + 0.35, 0.16, 0.02, lineMat, 0, 0); // left edge, solid
   addRibbon(group, path, HALF - 0.35, 0.16, 0.02, lineMat, 0, 0); // right edge, solid
 
-  // --- Kerbs: red/white blocks on the outside of the hairpin and chicane --
+  // --- Kerbs: red/white blocks on the outside of the tight corners --------
   const kerbGeo = new THREE.BoxGeometry(0.9, 0.22, 2.2);
   const kerbMatA = new THREE.MeshStandardMaterial({ color: CONFIG.kerbA, roughness: 0.6 });
   const kerbMatB = new THREE.MeshStandardMaterial({ color: CONFIG.kerbB, roughness: 0.6 });
   const kerbSpots = [];
-  for (let u = 0.19; u < 0.3; u += 0.006) kerbSpots.push([u, -1]);
-  for (let u = 0.87; u < 0.99; u += 0.008) kerbSpots.push([u, 1]);
+  for (const [u0, u1, side] of def ? def.kerbRanges : [[0.19, 0.3, -1], [0.87, 0.99, 1]]) {
+    for (let u = u0; u < u1; u += 0.006) kerbSpots.push([u, side]);
+  }
   let ki = 0;
   for (const [u, side] of kerbSpots) {
     const s = u * path.length;
@@ -156,12 +159,14 @@ export function buildTrackMesh(path, scene) {
     group.add(rail);
   }
 
-  // --- Bridge pillars under the overpass crossing -------------------------
-  const pillarMat = new THREE.MeshStandardMaterial({ color: 0x2c3040, roughness: 0.9 });
-  for (const [px, pz] of [[-14, -8], [14, 8], [-8, 14], [10, -14]]) {
-    const pillar = new THREE.Mesh(new THREE.BoxGeometry(2.2, 14, 2.2), pillarMat);
-    pillar.position.set(px, 7, pz);
-    group.add(pillar);
+  // --- Bridge pillars under the overpass crossing (SCRAMBLE X only) -------
+  if (!def || def.hasBridge) {
+    const pillarMat = new THREE.MeshStandardMaterial({ color: 0x2c3040, roughness: 0.9 });
+    for (const [px, pz] of [[-14, -8], [14, 8], [-8, 14], [10, -14]]) {
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(2.2, 14, 2.2), pillarMat);
+      pillar.position.set(px, 7, pz);
+      group.add(pillar);
+    }
   }
 
   // --- Start gantry + checkered finish arch -------------------------------
@@ -202,23 +207,65 @@ export function buildTrackMesh(path, scene) {
   sign.position.y = 8.6;
   sign.rotation.y = Math.PI;
   gantry.add(sign);
+  // Signal gantry lamps: three lamps under the beam, red -> yellow -> green
+  // with the countdown (found by name from startSequence.js).
+  for (let i = 0; i < 3; i++) {
+    const lamp = new THREE.Mesh(
+      new THREE.SphereGeometry(0.34, 10, 8),
+      new THREE.MeshBasicMaterial({ color: 0x1a0a0e }),
+    );
+    lamp.name = `gantry-light-${i}`;
+    lamp.position.set((i - 1) * 1.6, 6.4, 0.55);
+    gantry.add(lamp);
+  }
   gantry.position.copy(f.point);
   gantry.rotation.y = yaw;
   group.add(gantry);
 
-  // --- Zebra crossing at the Scramble Hairpin ------------------------------
-  const hairS = 0.24 * path.length;
-  const hf = path.frameAt(hairS);
-  const zebraMat = new THREE.MeshStandardMaterial({ color: 0xe8ecf5, roughness: 0.6 });
-  for (let i = -5; i <= 5; i++) {
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(HALF * 2 - 1, 0.04, 1.4), zebraMat);
-    stripe.rotation.y = Math.atan2(-hf.tangent.x, -hf.tangent.z);
-    stripe.position.set(
-      hf.point.x + hf.tangent.x * i * 2.2,
-      hf.point.y + 0.03,
-      hf.point.z + hf.tangent.z * i * 2.2,
-    );
-    group.add(stripe);
+  // --- Zebra crossing at the Scramble Hairpin (SCRAMBLE X only) ------------
+  if (!def || def.zebraU !== null) {
+    const hairS = (def ? def.zebraU : 0.24) * path.length;
+    const hf = path.frameAt(hairS);
+    const zebraMat = new THREE.MeshStandardMaterial({ color: 0xe8ecf5, roughness: 0.6 });
+    for (let i = -5; i <= 5; i++) {
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(HALF * 2 - 1, 0.04, 1.4), zebraMat);
+      stripe.rotation.y = Math.atan2(-hf.tangent.x, -hf.tangent.z);
+      stripe.position.set(
+        hf.point.x + hf.tangent.x * i * 2.2,
+        hf.point.y + 0.03,
+        hf.point.z + hf.tangent.z * i * 2.2,
+      );
+      group.add(stripe);
+    }
+  }
+
+  // --- Steel road plates on the slippery zones (YOKOCHO KNOT) --------------
+  if (def) {
+    const plateMat = new THREE.MeshStandardMaterial({
+      color: 0x707a99, roughness: 0.35, metalness: 0.3, emissive: 0x1a2038,
+    });
+    const seamMat = new THREE.MeshStandardMaterial({ color: 0x1a1d2e, roughness: 0.6 });
+    for (const z of def.surfaceZones || []) {
+      if (z.label !== 'STEEL PLATES') continue;
+      const n = Math.max(2, Math.round((z.u1 - z.u0) * path.length / 9));
+      for (let i = 0; i < n; i++) {
+        const u = z.u0 + ((i + 0.5) / n) * (z.u1 - z.u0);
+        const s = u * path.length;
+        const pf = path.frameAt(s);
+        const plate = new THREE.Mesh(new THREE.BoxGeometry(HALF * 2 - 0.6, 0.05, 7.5), plateMat);
+        plate.rotation.y = Math.atan2(pf.tangent.x, pf.tangent.z);
+        plate.position.set(pf.point.x, pf.point.y + 0.03, pf.point.z);
+        group.add(plate);
+        const seam = new THREE.Mesh(new THREE.BoxGeometry(HALF * 2 - 0.6, 0.06, 0.18), seamMat);
+        seam.rotation.y = plate.rotation.y;
+        seam.position.set(
+          pf.point.x + pf.tangent.x * 3.8,
+          pf.point.y + 0.03,
+          pf.point.z + pf.tangent.z * 3.8,
+        );
+        group.add(seam);
+      }
+    }
   }
 
   // --- Grid boxes on the start straight ------------------------------------

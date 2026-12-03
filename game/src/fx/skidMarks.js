@@ -13,6 +13,7 @@ export class SkidMarks {
     this.geo = new THREE.BufferGeometry();
     this.positions = new Float32Array(MAX * 4 * 3);
     this.alphas = new Float32Array(MAX * 4);
+    this.colors = new Float32Array(MAX * 4 * 3);
     this.indices = new Uint32Array(MAX * 6);
     for (let i = 0; i < MAX; i++) {
       const v = i * 4;
@@ -26,6 +27,7 @@ export class SkidMarks {
     }
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.positions, 3));
     this.geo.setAttribute('alpha', new THREE.BufferAttribute(this.alphas, 1));
+    this.geo.setAttribute('color', new THREE.BufferAttribute(this.colors, 3));
     this.geo.setIndex(new THREE.BufferAttribute(this.indices, 1));
     this.geo.setDrawRange(0, 0);
     this.mat = new THREE.ShaderMaterial({
@@ -33,15 +35,19 @@ export class SkidMarks {
       depthWrite: false,
       vertexShader: `
         attribute float alpha;
+        attribute vec3 color;
         varying float vAlpha;
+        varying vec3 vColor;
         void main() {
           vAlpha = alpha;
+          vColor = color;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }`,
       fragmentShader: `
         varying float vAlpha;
+        varying vec3 vColor;
         void main() {
-          gl_FragColor = vec4(0.02, 0.02, 0.03, vAlpha);
+          gl_FragColor = vec4(vColor, vAlpha);
         }`,
     });
     this.mesh = new THREE.Mesh(this.geo, this.mat);
@@ -53,8 +59,10 @@ export class SkidMarks {
     this.last = new Map(); // car id -> last left/right wheel positions
   }
 
-  /** Lay one quad strip between the two rear wheels' previous and current spots. */
-  add(carId, leftNow, rightNow) {
+  /** Lay one quad strip between the two rear wheels' previous and current spots.
+   *  `colorHex` tints the rubber in the car's own colour (darkened), so each
+   *  car's skid marks stay on the road in its colour. */
+  add(carId, leftNow, rightNow, colorHex = 0x111111) {
     const prev = this.last.get(carId);
     if (!prev) {
       this.last.set(carId, { left: { ...leftNow }, right: { ...rightNow } });
@@ -80,10 +88,20 @@ export class SkidMarks {
     this.alphas[v + 1] = 0.55;
     this.alphas[v + 2] = 0.55;
     this.alphas[v + 3] = 0.55;
+    // The car's colour, darkened to rubber: tinted, but still a skid mark.
+    const r = (((colorHex >> 16) & 0xff) / 255) * 0.38;
+    const g = (((colorHex >> 8) & 0xff) / 255) * 0.38;
+    const b = ((colorHex & 0xff) / 255) * 0.38;
+    for (let k = 0; k < 4; k++) {
+      this.colors[(v + k) * 3] = r;
+      this.colors[(v + k) * 3 + 1] = g;
+      this.colors[(v + k) * 3 + 2] = b;
+    }
     this.head = (this.head + 1) % MAX;
     this.count = Math.min(MAX, this.count + 1);
     this.geo.attributes.position.needsUpdate = true;
     this.geo.attributes.alpha.needsUpdate = true;
+    this.geo.attributes.color.needsUpdate = true;
     this.geo.setDrawRange(0, this.count * 6);
     prev.left = { ...leftNow };
     prev.right = { ...rightNow };

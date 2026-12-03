@@ -1,58 +1,31 @@
-// SHIBUYA DRIFT — the Hikari-cho Loop: a figure-8 circuit with an overpass.
-// The track is a closed Catmull-Rom spline through hand-placed control points.
-// The east lobe runs at street level; the road climbs the Spiral Ramp, crosses
-// OVER the start straight at the bridge (y = 14 m over y = 0), sweeps the
-// elevated west lobe, then drops back down — so the figure-8 reads instantly
-// on the minimap and the bridge is the whole point of the track.
+// SHIBUYA DRIFT — the track spline: a closed Catmull-Rom curve through
+// hand-placed control points. One TrackPath per circuit; the registry in
+// trackRegistry.js holds the points and sections of all three tracks.
+// SCRAMBLE X is the figure-8 from v2: the east lobe runs at street level,
+// the road climbs the Spiral Ramp, crosses OVER the start straight at the
+// bridge (y = 14 m over y = 0), sweeps the elevated west lobe, then drops
+// back down — so the figure-8 reads instantly on the minimap.
 import * as THREE from 'three';
+import { TRACKS } from './trackRegistry.js';
 
-// Control points (x, height, z). The loop starts at the crossing (0,0,0),
-// runs the east lobe counter-clockwise, climbs onto the bridge, runs the
-// west lobe, and drops back to the crossing. Total length ~1.9 km.
-const CONTROL_POINTS = [
-  [0, 0, 0], // crossing, LOW pass (start line is just past this)
-  [105, 0, 102], // Neon Canyon straight, drafting zone
-  [225, 0, 96],
-  [306, 0, 42], // braking for the Scramble Hairpin
-  [324, 0, -42], // hairpin apex, ~160 deg right, across the zebra crossing
-  [264, 0, -102], // hairpin exit
-  [165, 1, -120], // Canal Esses, left
-  [75, 4, -84], // Esses, right — Spiral Ramp begins to climb
-  [-15, 8, -108], // ramp climbing, tightening
-  [-90, 12, -90],
-  [0, 14, 0], // OVERPASS: crosses over the start straight below
-  [-105, 14, 24], // Expressway Sweep, banked left
-  [-210, 14, 66],
-  [-300, 13, 24], // west end
-  [-306, 10, -60], // Tower Drop begins
-  [-255, 5, -114], // downhill
-  [-165, 0, -132], // 90 deg left at the foot of Akari Tower
-  [-150, 0, -10], // Alley Chicane, right-left under lanterns
-  [-60, 0, 30], // chicane exit, back toward the crossing
-];
+// The main track's control points, kept here so the default path is the
+// figure-8 the v2 screenshots were taken on.
+const CONTROL_POINTS = TRACKS[0].points;
 
-/** The named sections of the loop, as fractions of lap distance (u in 0..1). */
-export const SECTIONS = [
-  { name: 'Neon Canyon', u0: 0.0, u1: 0.19 },
-  { name: 'Scramble Hairpin', u0: 0.19, u1: 0.3 },
-  { name: 'Canal Esses', u0: 0.3, u1: 0.4 },
-  { name: 'Spiral Ramp', u0: 0.4, u1: 0.545 },
-  { name: 'Overpass', u0: 0.545, u1: 0.61 },
-  { name: 'Expressway Sweep', u0: 0.61, u1: 0.77 },
-  { name: 'Tower Drop', u0: 0.77, u1: 0.87 },
-  { name: 'Alley Chicane', u0: 0.87, u1: 1.0 },
-];
+/** The named sections of the main loop, as fractions of lap distance. */
+export const SECTIONS = TRACKS[0].sections;
 
-/** Which section a lap fraction u is in. */
-export function sectionAt(u) {
+/** Which section a lap fraction u is in (main track). */
+export function sectionAt(u, sections = SECTIONS) {
   const uu = ((u % 1) + 1) % 1;
-  for (const s of SECTIONS) if (uu >= s.u0 && uu < s.u1) return s;
-  return SECTIONS[SECTIONS.length - 1];
+  for (const s of sections) if (uu >= s.u0 && uu < s.u1) return s;
+  return sections[sections.length - 1];
 }
 
 export class TrackPath {
-  constructor() {
-    const pts = CONTROL_POINTS.map(([x, y, z]) => new THREE.Vector3(x, y, z));
+  constructor(points = CONTROL_POINTS, sections = SECTIONS) {
+    this.sections = sections;
+    const pts = points.map(([x, y, z]) => new THREE.Vector3(x, y, z));
     this.curve = new THREE.CatmullRomCurve3(pts, true, 'centripetal', 0.5);
     this.length = this.curve.getLength();
     // Pre-sample curvature so target speeds are cheap: 720 samples around the loop.
@@ -135,7 +108,8 @@ export class TrackPath {
   }
 }
 
-/** Build the one shared track path for the game. */
-export function createTrackPath() {
-  return new TrackPath();
+/** Build the one shared track path for the game (SCRAMBLE X by default). */
+export function createTrackPath(def = null) {
+  if (!def) return new TrackPath();
+  return new TrackPath(def.points, def.sections);
 }

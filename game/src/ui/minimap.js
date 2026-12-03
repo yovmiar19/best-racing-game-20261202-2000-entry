@@ -41,6 +41,12 @@ export class Minimap {
     return [ox + (x - this.minX) * s, oy + (z - this.minZ) * s];
   }
 
+  /** The track name above the minimap (changes with the circuit). */
+  setTrackName(name) {
+    const label = document.querySelector('#hud-minimap-wrap .hud-label');
+    if (label) label.textContent = name;
+  }
+
   /** Draw the loop and one dot per car (player dot is bigger, with a ring). */
   draw(cars) {
     const ctx = this.ctx;

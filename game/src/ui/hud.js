@@ -28,6 +28,7 @@ export class Hud {
         <div id="hud-lights"><span></span><span></span><span></span><span></span><span></span></div>
         <div id="hud-count-n"></div>
       </div>
+      <div id="hud-grid-cards"></div>
       <div id="hud-banner"></div>
       <div id="hud-toast"></div>
     `;
@@ -56,7 +57,8 @@ export class Hud {
     this.cur.textContent = formatTime(state.raceTime);
     this.best.textContent = `BEST ${formatTime(state.bestLap)}`;
     this.gapTxt.textContent = state.pos === 1 ? 'LEADER' : `+${state.gap.toFixed(1)}s`;
-    this.sectionTxt.textContent = state.section;
+    if (state.tow) this.gapTxt.textContent = `TOW ${this.gapTxt.textContent}`;
+    this.sectionTxt.textContent = state.surface ? `${state.section} · ${state.surface}` : state.section;
     this.speedEl.textContent = Math.round(state.speedKmh);
     const charge = Math.max(0, Math.min(1, state.charge));
     this.chargeEl.style.strokeDashoffset = `${this.chargeCirc * (1 - charge)}`;
@@ -120,6 +122,36 @@ export class Hud {
     this.toast.textContent = text;
     this.toast.classList.add('show');
     setTimeout(() => this.toast.classList.remove('show'), 1600);
+  }
+
+  /** A toast that stays up until hidden (shot mode: the callout must still
+   *  be on screen when the screenshot is taken, seconds later). */
+  showCallout(text) {
+    this.toast.textContent = text;
+    this.toast.classList.add('show');
+  }
+
+  /** Show the four grid stat cards (countdown only): top speed, launch,
+   *  Spark charge rate and weight, from each car's existing spec. */
+  showGridCards(cars) {
+    const el = document.getElementById('hud-grid-cards');
+    el.innerHTML = cars
+      .map((c) => {
+        const s = c.spec;
+        const top = 168 + (s.top - 3) * 6;
+        const weight = Math.round(880 + s.length * 90 + s.height * 120);
+        return `<div class="grid-card${c.isPlayer ? ' me' : ''}">
+          <span class="grid-name" style="color:#${s.trail.toString(16).padStart(6, '0')}">${s.name}</span>
+          <span>TOP ${top} km/h</span><span>LAUNCH ${'●'.repeat(s.accel)}${'○'.repeat(4 - s.accel)}</span>
+          <span>SPARK ${'●'.repeat(s.drift)}${'○'.repeat(4 - s.drift)}</span><span>${weight} kg</span>
+        </div>`;
+      })
+      .join('');
+    el.classList.add('show');
+  }
+
+  hideGridCards() {
+    document.getElementById('hud-grid-cards').classList.remove('show');
   }
 
   /** Freeze the HUD at scripted values (shot mode). */

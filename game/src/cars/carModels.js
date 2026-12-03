@@ -204,5 +204,7 @@ export function buildCarModel(spec) {
   g.userData.tailRight = new THREE.Vector3(W * 0.32, H * 0.52, -L * 0.46);
   g.userData.wheels = wheels;
   g.userData.spec = spec;
+  // The tail-light material: brake lights flare it brighter while braking.
+  g.userData.tailMat = tailMat;
   return g;
 }

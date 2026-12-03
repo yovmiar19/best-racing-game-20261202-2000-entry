@@ -32,8 +32,10 @@ function mulberry32(seed) {
   };
 }
 
-/** Build the city and add it to the scene. Returns { billboard } for the HUD. */
-export function buildCity(path, scene) {
+/** Build the city and add it to the scene. Returns { billboard } for the HUD.
+ *  `def` is the track registry entry: it picks where the lantern strings
+ *  hang and where the tower and billboard stand for this circuit. */
+export function buildCity(path, scene, def = null) {
   const group = new THREE.Group();
   group.name = 'CityScenery';
   const rand = mulberry32(20261202);
@@ -141,6 +143,19 @@ export function buildCity(path, scene) {
     group.add(halo);
   });
 
+  // Track bounds, for placing the tower clear of every circuit.
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (let i = 0; i < 120; i++) {
+    const v = path.pointAt((i / 120) * path.length);
+    minX = Math.min(minX, v.x);
+    maxX = Math.max(maxX, v.x);
+    minZ = Math.min(minZ, v.z);
+    maxZ = Math.max(maxZ, v.z);
+  }
+
   // --- Akari Tower: invented red-and-white lattice tower, the landmark. ----
   const tower = new THREE.Group();
   const red = new THREE.MeshStandardMaterial({ color: 0xc22430, roughness: 0.6, emissive: 0x40060a });
@@ -163,11 +178,13 @@ export function buildCity(path, scene) {
   );
   tip.position.y = ty + 12.5;
   tower.add(tip);
-  tower.position.set(-195, 0, -165);
+  tower.position.set(minX - 55, 0, maxZ + 55);
   group.add(tower);
 
   // --- Canal: dark water beside the Esses, with a lantern rail. ------------
-  const canal = new THREE.Mesh(
+  // SCRAMBLE X only: the fixed canal sits on the Yokocho loop's back cut.
+  if (!def || def.id === 'scramble') {
+    const canal = new THREE.Mesh(
     new THREE.PlaneGeometry(190, 16),
     new THREE.MeshStandardMaterial({ color: 0x0a1a2e, roughness: 0.15, metalness: 0.7 }),
   );
@@ -186,10 +203,15 @@ export function buildCity(path, scene) {
     lanterns.setMatrixAt(i, m4);
   }
   group.add(lanterns);
-  // Paper lanterns over the Alley Chicane.
+  }
+  // Paper lanterns over the alley / chicane stretch of this circuit.
+  const lanternGeo = new THREE.SphereGeometry(0.55, 8, 6);
+  const lanternMat = new THREE.MeshBasicMaterial({ color: 0xff9d5c });
+  const m4 = new THREE.Matrix4();
+  const [lanU0, lanU1] = def ? def.lanternU : [0.88, 0.98];
   const chicaneLanterns = new THREE.InstancedMesh(lanternGeo, lanternMat, 18);
   for (let i = 0; i < 18; i++) {
-    const u = 0.88 + (i / 18) * 0.1;
+    const u = lanU0 + (i / 18) * (lanU1 - lanU0);
     const s = u * path.length;
     const f = path.frameAt(s);
     m4.makeTranslation(f.point.x, f.point.y + 5.2, f.point.z);
@@ -198,9 +220,15 @@ export function buildCity(path, scene) {
   group.add(chicaneLanterns);
 
   // --- Giant video billboard over the start straight (shows race position). -
+  // Placed off the track at u = 0.06, facing the grid, on every circuit.
   const billboard = makeBillboard();
-  billboard.position.set(180, 24, 130);
-  billboard.rotation.y = Math.PI + 0.5;
+  const bf = path.frameAt(0.06 * path.length);
+  billboard.position.set(
+    bf.point.x + bf.normal.x * 45,
+    bf.point.y + 24,
+    bf.point.z + bf.normal.z * 45,
+  );
+  billboard.rotation.y = Math.atan2(bf.tangent.x, bf.tangent.z) + Math.PI;
   group.add(billboard);
 
   scene.add(group);
