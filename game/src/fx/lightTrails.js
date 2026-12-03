@@ -91,6 +91,6 @@ export class LightTrail {
 
   /** Brighten the ribbon while its car rides a tow (slipstream). */
   setBright(f) {
-    this.mat.uniforms.uBright.value = f;
+    this.mat.uniforms.uBright.value = Math.min(3, Math.max(1, f));
   }
 }

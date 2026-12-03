@@ -23,8 +23,9 @@ export function sectionAt(u, sections = SECTIONS) {
 }
 
 export class TrackPath {
-  constructor(points = CONTROL_POINTS, sections = SECTIONS) {
+  constructor(points = CONTROL_POINTS, sections = SECTIONS, bankedSweep = true) {
     this.sections = sections;
+    this.bankedSweep = bankedSweep; // only SCRAMBLE X banks its sweep in
     const pts = points.map(([x, y, z]) => new THREE.Vector3(x, y, z));
     this.curve = new THREE.CatmullRomCurve3(pts, true, 'centripetal', 0.5);
     this.length = this.curve.getLength();
@@ -79,7 +80,7 @@ export class TrackPath {
   bankAt(s) {
     const c = this.curvatureAt(s);
     const u = this.wrapU(s / this.length);
-    const sweep = u > 0.6 && u < 0.8 ? 1 : 0;
+    const sweep = this.bankedSweep && u > 0.6 && u < 0.8 ? 1 : 0;
     return THREE.MathUtils.clamp(c * 160, -0.16, 0.16) * (0.4 + 0.6 * sweep);
   }
 
@@ -111,5 +112,5 @@ export class TrackPath {
 /** Build the one shared track path for the game (SCRAMBLE X by default). */
 export function createTrackPath(def = null) {
   if (!def) return new TrackPath();
-  return new TrackPath(def.points, def.sections);
+  return new TrackPath(def.points, def.sections, def.id === 'scramble');
 }

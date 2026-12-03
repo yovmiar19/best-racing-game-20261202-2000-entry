@@ -67,18 +67,22 @@ function copyTree(src: string, dest: string): void {
 
 // The grader reads /output as a different user, so every file must be
 // world-readable (0644) and every directory world-readable + enterable
-// (0755) by the time the program exits. Copied files arrive 0444 (fine),
-// but cpSync creates destination directories fresh at 0777 & ~umask and
-// writeFileSync creates files at 0666 & ~umask — under a restrictive umask
-// (this shell's is 0007) that leaves directories 0770 and dossier.json
-// 0660, which the grader cannot read. Set them explicitly; /output itself
-// is never touched (it is a mount point the program may not chmod).
+// (0755) by the time the program exits. Copied files keep their source
+// mode, and the read-only /bot snapshot hands them over at 0440 —
+// readable by group only — so set every copied file explicitly; cpSync
+// creates destination directories fresh at 0777 & ~umask and writeFileSync
+// creates files at 0666 & ~umask — under a restrictive umask (this
+// shell's is 0007) that leaves directories 0770 and dossier.json 0660,
+// which the grader cannot read. /output itself is never touched (it is a
+// mount point the program may not chmod).
 function makeOutputWorldReadable(dir: string): void {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const p = join(dir, entry.name);
     if (entry.isDirectory()) {
       chmodSync(p, 0o755);
       makeOutputWorldReadable(p);
+    } else if (entry.isFile()) {
+      chmodSync(p, 0o644);
     }
   }
 }

@@ -6,6 +6,7 @@ export class Minimap {
     this.path = path;
     this.canvas = document.getElementById('minimap');
     this.ctx = this.canvas.getContext('2d');
+    this.label = document.querySelector('#hud-minimap-wrap .hud-label');
     // Project the track's XZ bounds into the 190x150 canvas once.
     let minX = Infinity;
     let maxX = -Infinity;
@@ -43,8 +44,7 @@ export class Minimap {
 
   /** The track name above the minimap (changes with the circuit). */
   setTrackName(name) {
-    const label = document.querySelector('#hud-minimap-wrap .hud-label');
-    if (label) label.textContent = name;
+    if (this.label) this.label.textContent = name;
   }
 
   /** Draw the loop and one dot per car (player dot is bigger, with a ring). */

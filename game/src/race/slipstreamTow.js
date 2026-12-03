@@ -25,9 +25,7 @@ export class SlipstreamTow {
       side: THREE.DoubleSide,
       uniforms: { uColor: { value: new THREE.Color(0x7df9ff) }, uOpacity: { value: 0 } },
       vertexShader: `
-        varying vec2 vUv;
         void main() {
-          vUv = vec2(position.x, position.y);
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }`,
       fragmentShader: `
@@ -103,9 +101,4 @@ export class SlipstreamTow {
     this.aheadCar = null;
     this.mat.uniforms.uOpacity.value = 0;
   }
-}
-
-/** The draft range the tow uses, for the HUD ("TOW" badge). */
-export function towRange() {
-  return TOW_RANGE;
 }

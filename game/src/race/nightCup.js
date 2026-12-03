@@ -25,18 +25,26 @@ export class NightCup {
     return this.trackOrder[this.round % this.trackOrder.length];
   }
 
-  /** The track id for the next round (null when the cup is over). */
+  /** The track id for the next round (null when the cup is over).
+   *  Called after score() has advanced the round, so the next track is
+   *  the one at the current round index. */
   nextTrack() {
-    return this.round + 1 < this.trackOrder.length ? this.trackOrder[this.round + 1] : null;
+    return this.round < this.trackOrder.length ? this.trackOrder[this.round] : null;
   }
 
   /** Score a finished race's results (ranked list with pos + name + spec). */
   score(results) {
     for (const r of results) {
-      const pts = CUP_POINTS[(r.pos - 1) | 0] || 0;
+      const pts = CUP_POINTS[r.pos - 1] || 0;
       this.points.set(r.name, (this.points.get(r.name) || 0) + pts);
     }
     this.round++;
+  }
+
+  /** The cup leader's name (null before the first round is scored). */
+  leader() {
+    const rows = this.standings([]);
+    return rows.length ? rows[0].name : null;
   }
 
   /** Standings rows for the results screen, best first. */

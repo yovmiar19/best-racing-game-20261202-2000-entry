@@ -11,14 +11,16 @@ export class TimingTower {
     this._last = '';
   }
 
-  /** Rebuild the tower rows from the race's ranked positions. */
-  update(order) {
+  /** Rebuild the tower rows from the race's ranked positions.
+   *  `inTow` marks the player's row while they ride a slipstream. */
+  update(order, inTow = false) {
     const rows = order
       .map((o) => {
         const css = `#${o.car.spec.trail.toString(16).padStart(6, '0')}`;
         const gap = o.pos === 1 ? 'LEADER' : `+${o.gap.toFixed(2)}`;
         const me = o.car.isPlayer ? ' me' : '';
-        return `<div class="tower-row${me}"><span class="tower-pos">P${o.pos}</span><span class="tower-dot" style="background:${css}"></span><span class="tower-name">${o.car.name}</span><span class="tower-gap">${gap}</span></div>`;
+        const tow = o.car.isPlayer && inTow ? ' · TOW' : '';
+        return `<div class="tower-row${me}"><span class="tower-pos">P${o.pos}</span><span class="tower-dot" style="background:${css}"></span><span class="tower-name">${o.car.name}</span><span class="tower-gap">${gap}${tow}</span></div>`;
       })
       .join('');
     const html = `<div class="tower-head">SHIBUYA TOWER</div>${rows}`;

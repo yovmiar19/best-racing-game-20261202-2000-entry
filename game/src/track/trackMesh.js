@@ -215,7 +215,7 @@ export function buildTrackMesh(path, scene, def = null) {
       new THREE.MeshBasicMaterial({ color: 0x1a0a0e }),
     );
     lamp.name = `gantry-light-${i}`;
-    lamp.position.set((i - 1) * 1.6, 6.4, 0.55);
+    lamp.position.set((i - 1) * 3.2, 6.4, 0.55);
     gantry.add(lamp);
   }
   gantry.position.copy(f.point);

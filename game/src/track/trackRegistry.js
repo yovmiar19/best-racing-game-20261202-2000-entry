@@ -108,7 +108,7 @@ export const TRACKS = [
       { u0: 0.0, u1: 0.18, top: 0.98, label: 'CORKSCREW' },
     ],
     apexZones: [
-      { u: 0.5, name: 'Far Sweep' },
+      { u: 0.535, name: 'Far Sweep' },
       { u: 0.9, name: 'Descent Hairpin' },
     ],
   },

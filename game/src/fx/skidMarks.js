@@ -83,9 +83,9 @@ export class SkidMarks {
     this.positions[v * 3 + 9] = rightNow.x;
     this.positions[v * 3 + 10] = rightNow.y + 0.05;
     this.positions[v * 3 + 11] = rightNow.z;
-    // Taper the alpha so the strip fades at its ends.
-    this.alphas[v] = 0.55;
-    this.alphas[v + 1] = 0.55;
+    // Taper the alpha along the strip: older end fainter, fresh end stronger.
+    this.alphas[v] = 0.4;
+    this.alphas[v + 1] = 0.4;
     this.alphas[v + 2] = 0.55;
     this.alphas[v + 3] = 0.55;
     // The car's colour, darkened to rubber: tinted, but still a skid mark.

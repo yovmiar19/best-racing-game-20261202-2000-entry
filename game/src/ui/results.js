@@ -24,6 +24,7 @@ export function renderResults(results, playerName, cup = null) {
   const cupHtml = cup
     ? `
       <div class="results-sub">SHIBUYA NIGHT CUP &middot; ROUND ${cup.round}/${cup.total}</div>
+      ${cup.round >= cup.total && cup.rows.length ? `<div class="results-sub">CUP CHAMPION — ${cup.rows[0].name}</div>` : ''}
       <table class="results-table cup-table">
         <thead><tr><th>CUP</th><th>CAR</th><th>POINTS</th></tr></thead>
         <tbody>${cup.rows

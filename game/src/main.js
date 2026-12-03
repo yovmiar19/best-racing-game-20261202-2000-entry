@@ -195,8 +195,7 @@ function loadTrack(trackId) {
     car.lapTracker.length = path.length;
     car.apexTow = 0;
   }
-  race.path = path;
-  race.finishDistance = CONFIG.laps * path.length + 30;
+  race.setTrack(path);
   tow.clear();
   placeOnGrid();
 }
@@ -464,7 +463,9 @@ function update(dt) {
     const spin = car.physics.speed * dt * 2.2;
     for (const w of car.model.userData.wheels) w.rotation.x += spin;
     const tailMat = car.model.userData.tailMat;
-    if (tailMat) tailMat.emissiveIntensity = car.braking ? 5.5 : 2.2;
+    if (tailMat) {
+      tailMat.emissiveIntensity = car.braking ? 5.5 : car.model.userData.tailBase || 2.2;
+    }
   }
 
   // Effects per car.
@@ -529,7 +530,7 @@ function update(dt) {
     tow: playerInTow,
     surface: surface.label,
   });
-  tower.update(order);
+  tower.update(order, playerInTow);
   hud.tick(dt);
   minimap.draw(cars);
   billboardT += dt;

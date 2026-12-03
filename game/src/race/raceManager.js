@@ -26,6 +26,12 @@ export class RaceManager {
     this.player = cars.find((c) => c.isPlayer) || cars[0];
   }
 
+  /** Re-point the race at a new circuit (track switch / cup advance). */
+  setTrack(path) {
+    this.path = path;
+    this.finishDistance = CONFIG.laps * path.length + startLineS();
+  }
+
   startCountdown() {
     this.state = 'countdown';
     this.countdownT = 0;

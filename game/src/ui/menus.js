@@ -3,6 +3,7 @@
 // (and Enter) only; driving is keyboard. The title shows the four cars with
 // their stats so the pick means something before the lights go out.
 import { CAR_SPECS, statBar } from '../cars/carSpecs.js';
+import { topSpeedKmh } from '../config.js';
 import { TRACKS } from '../track/trackRegistry.js';
 
 export class Menus {
@@ -19,7 +20,7 @@ export class Menus {
 
   renderTitle() {
     const cards = CAR_SPECS.map((c) => {
-      const top = 168 + (c.top - 3) * 6;
+      const top = topSpeedKmh(c.top);
       const weight = Math.round(880 + c.length * 90 + c.height * 120);
       return `
       <button class="car-card ${c.id === this.selected ? 'selected' : ''}" data-car="${c.id}">
@@ -63,6 +64,7 @@ export class Menus {
     });
     document.getElementById('cup-btn').addEventListener('click', () => {
       this.cup = !this.cup;
+      if (this.cup) this.track = 'scramble'; // the cup always opens on SCRAMBLE X
       this.renderTitle();
     });
     document.getElementById('start-btn').addEventListener('click', () => this.start());

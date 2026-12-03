@@ -2,7 +2,7 @@
 // the road centre. Top-left position, top-right laps, bottom-right tachometer
 // with the drift-charge bar curved around the dial, top-centre gap, and the
 // countdown / banner layer in the middle.
-import { CONFIG } from '../config.js';
+import { CONFIG, topSpeedKmh } from '../config.js';
 import { formatTime } from '../track/checkpoints.js';
 
 export class Hud {
@@ -138,7 +138,7 @@ export class Hud {
     el.innerHTML = cars
       .map((c) => {
         const s = c.spec;
-        const top = 168 + (s.top - 3) * 6;
+        const top = topSpeedKmh(s.top);
         const weight = Math.round(880 + s.length * 90 + s.height * 120);
         return `<div class="grid-card${c.isPlayer ? ' me' : ''}">
           <span class="grid-name" style="color:#${s.trail.toString(16).padStart(6, '0')}">${s.name}</span>

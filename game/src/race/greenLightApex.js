@@ -6,7 +6,6 @@
 // exit tow. Brake late and the apex stays red: no bonus, and the car runs
 // wide. The reward feeds the existing drift charge and Spark Boost —
 // there is no new resource, and nothing here writes steering input.
-import { CONFIG } from '../config.js';
 
 export const APEX_BONUS_CHARGE = 0.25; // +25% Spark meter fill
 export const APEX_TOW_SECONDS = 2.5; // exit tow after a green apex
@@ -96,13 +95,5 @@ export class GreenLightApex {
   /** Tick the tow timer down (called once per frame from the game loop). */
   tickTow(car, dt) {
     if (car.apexTow > 0) car.apexTow = Math.max(0, car.apexTow - dt);
-  }
-
-  /** The nearest zone ahead of the car, for the HUD (or null). */
-  nextZone(s) {
-    for (const z of this.zones) {
-      if (s < z.apexS) return z;
-    }
-    return this.zones[0] || null;
   }
 }

@@ -206,5 +206,6 @@ export function buildCarModel(spec) {
   g.userData.spec = spec;
   // The tail-light material: brake lights flare it brighter while braking.
   g.userData.tailMat = tailMat;
+  g.userData.tailBase = 2.2; // the cruise emissive intensity to return to
   return g;
 }

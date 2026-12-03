@@ -165,7 +165,6 @@ export function applyShotMode(shot, ctx) {
     hud.setLights(3);
     hud.setCount(1);
     hud.showGridCards(ctx.cars);
-    updateBillboardCountdown(billboard, '1', 'SCRAMBLE X');
     setGantryPhase(ctx.gantryLamps, 'yellow');
     hud.setStatic({
       pos: 4, lap: 1, raceTime: 0, bestLap: null, gap: 0,

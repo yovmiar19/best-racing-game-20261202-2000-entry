@@ -111,6 +111,8 @@ export function buildCity(path, scene, def = null) {
   }
 
   // --- Neon signs on the buildings facing the start straight. --------------
+  // Fixed spots, but only where the sign would not hang over the road:
+  // the other circuits run through some of SCRAMBLE X's sign spots.
   const signSpots = [
     [60, 26, 96, 0.4],
     [150, 30, 92, 0.2],
@@ -122,7 +124,7 @@ export function buildCity(path, scene, def = null) {
     [-220, 26, 40, 1.4],
     [80, 20, 60, 0.6],
     [-180, 32, -30, 2.2],
-  ];
+  ].filter(([x, , z]) => !nearTrack(path, x, z, 30));
   signSpots.forEach(([x, y, z, ry], i) => {
     const s = SIGNS[i % SIGNS.length];
     const sign = makeTextSign(s.text, s.fg, s.glow, 512, 128);
