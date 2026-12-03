@@ -131,6 +131,9 @@ export function applyShotMode(shot, ctx) {
 
   if (shot === 1) {
     // COVER: KAZE R mid-drift on the Scramble Hairpin, HOTARU alongside.
+    // ONE-RACE TIMELINE (all four shots): lap 1 = 61.8, lap 2 = 60.4,
+    // lap 3 = 59.3, total 181.5. This shot sits 24% into lap 2, so its
+    // elapsed is lap1 + 0.24 * lap2 = 76.3 and its BEST is lap 1 alone.
     const hairS = 0.24 * L;
     placeCar(ctx, player, hairS, -2.4, -0.55, 164, 0.85, 2);
     placeCar(ctx, hotaru, hairS - 2, 1.9, -0.42, 151, 0.7, 2);
@@ -140,10 +143,10 @@ export function applyShotMode(shot, ctx) {
     seedSkids(ctx, hotaru, hairS - 40, hairS - 2);
     seedSmoke(ctx, hairS - 40, hairS + 2, -2.4, 40);
     for (const c of cars) seedTrail(ctx, c);
-    race.time = 124.0;
+    race.time = 76.3;
     hud.hideCount();
     hud.setStatic({
-      pos: 2, lap: 2, raceTime: 124.0, bestLap: 58.4, gap: 0.8,
+      pos: 2, lap: 2, raceTime: 76.3, bestLap: 61.8, gap: 0.8,
       section: 'Scramble Hairpin', speedKmh: 164, charge: 0.85, boosting: false,
     });
     updateBillboard(billboard, 2, 2, 3);
@@ -173,16 +176,19 @@ export function applyShotMode(shot, ctx) {
       section: 'Neon Canyon', speedKmh: 0, charge: 0, boosting: false,
     });
     updateBillboard(billboard, 4, 1, 3);
-    // Camera on the road just ahead of the grid, low, looking back at the
-    // four cars head-on with the gantry behind them.
-    const f = path.frameAt(2);
+    // Camera on the track centreline's far side (lateral +9), pulled back
+    // and up: from the left the bridge pillar beside the start straight
+    // hides the sign's left half, and each step toward the centre hid more
+    // of it — so the lens goes the other way, clear of the pillar, and the
+    // full SHIBUYA DRIFT sign reads with all five gantry lights.
+    const f = path.frameAt(-2);
     const camPos = {
-      x: f.point.x + f.normal.x * 2.5,
-      y: f.point.y + 2.2,
-      z: f.point.z + f.normal.z * 2.5,
+      x: f.point.x + f.normal.x * 9,
+      y: f.point.y + 4.5,
+      z: f.point.z + f.normal.z * 9,
     };
-    const look = path.pointAt(13);
-    return { frozen: true, camera: { pos: camPos, look: { x: look.x, y: look.y + 1, z: look.z } } };
+    const look = path.pointAt(18);
+    return { frozen: true, camera: { pos: camPos, look: { x: look.x, y: look.y + 2, z: look.z } } };
   }
 
   if (shot === 3) {
@@ -193,9 +199,9 @@ export function applyShotMode(shot, ctx) {
     placeCar(ctx, raijin, bridgeS - 3, -0.6, 0.05, 146, 0.3, 2);
     placeCar(ctx, mame, bridgeS - 10, 2.4, -0.02, 139, 0.2, 2);
     for (const c of cars) seedTrail(ctx, c);
-    race.time = 96.0;
+    race.time = 95.0;
     hud.setStatic({
-      pos: 3, lap: 2, raceTime: 96.0, bestLap: 57.9, gap: 1.2,
+      pos: 3, lap: 2, raceTime: 95.0, bestLap: 61.8, gap: 1.2,
       section: 'Overpass', speedKmh: 148, charge: 0.4, boosting: false,
     });
     updateBillboard(billboard, 3, 2, 3);
@@ -222,23 +228,27 @@ export function applyShotMode(shot, ctx) {
   for (const c of cars) seedTrail(ctx, c);
   const archPoint = path.pointAt(archS);
   fx.confetti.launch({ x: archPoint.x, y: archPoint.y + 4, z: archPoint.z });
-  race.time = 182.41;
+  race.time = 181.5;
   race.state = 'finished';
   hud.hideCount();
   hud.setStatic({
-    pos: 1, lap: 3, raceTime: 182.41, bestLap: 57.12, gap: 0,
+    pos: 1, lap: 3, raceTime: 181.5, bestLap: 59.3, gap: 0,
     section: 'Neon Canyon', speedKmh: 121, charge: 0, boosting: false,
   });
   updateBillboard(billboard, 1, 3, 3);
   const results = [
-    { pos: 1, name: 'KAZE R', spec: player.spec, total: 182.41, gap: null, bestLap: 57.12 },
-    { pos: 2, name: 'HOTARU', spec: hotaru.spec, total: 183.21, gap: null, bestLap: 57.9 },
-    { pos: 3, name: 'RAIJIN GT', spec: raijin.spec, total: 183.81, gap: null, bestLap: 58.4 },
-    { pos: 4, name: 'MAME-BOX', spec: mame.spec, total: 184.31, gap: null, bestLap: 59.2 },
+    { pos: 1, name: 'KAZE R', spec: player.spec, total: 181.5, gap: null, bestLap: 59.3 },
+    { pos: 2, name: 'HOTARU', spec: hotaru.spec, total: 182.3, gap: null, bestLap: 59.9 },
+    { pos: 3, name: 'RAIJIN GT', spec: raijin.spec, total: 182.9, gap: null, bestLap: 60.4 },
+    { pos: 4, name: 'MAME-BOX', spec: mame.spec, total: 183.4, gap: null, bestLap: 61.1 },
   ];
   renderResults(results, 'KAZE R');
-  // Fixed side camera: the player mid-frame with the arch and confetti
-  // behind it, clear of the results panel on the right.
+  hud.hideDriving();
+  // Fixed side camera, back at the proven wide pose (the closer pose put
+  // a trackside building between the lens and the gantry): the player
+  // mid-frame with the arch and confetti behind it, clear of the results
+  // panel on the right. Aimed a touch higher than before so the checkered
+  // arch panel and the SHIBUYA DRIFT sign both read.
   const f = path.frameAt(archS - 18);
   const camPos = {
     x: f.point.x + f.normal.x * 9,
@@ -246,7 +256,7 @@ export function applyShotMode(shot, ctx) {
     z: f.point.z + f.normal.z * 9,
   };
   const look = path.pointAt(archS + 2);
-  return { frozen: true, camera: { pos: camPos, look: { x: look.x, y: look.y + 1, z: look.z } } };
+  return { frozen: true, camera: { pos: camPos, look: { x: look.x, y: look.y + 2, z: look.z } } };
 }
 
 /** The shot number from the URL (?shot=1..4), or 0 for normal play. */

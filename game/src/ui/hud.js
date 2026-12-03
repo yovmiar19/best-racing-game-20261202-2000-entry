@@ -88,6 +88,19 @@ export class Hud {
     this.countN.textContent = '';
   }
 
+  /** Hide the whole driving HUD (panels, tach, countdown, minimap) — used
+   *  by the results screen so nothing overlaps the table. */
+  hideDriving() {
+    this.root.style.display = 'none';
+    document.getElementById('hud-minimap-wrap').style.display = 'none';
+  }
+
+  /** Bring the driving HUD back (new race). */
+  showDriving() {
+    this.root.style.display = '';
+    document.getElementById('hud-minimap-wrap').style.display = '';
+  }
+
   /** A big centre banner that fades after a couple of seconds. */
   showBanner(text, sub = '') {
     this.banner.innerHTML = `<div class="banner-main">${text}</div>${sub ? `<div class="banner-sub">${sub}</div>` : ''}`;

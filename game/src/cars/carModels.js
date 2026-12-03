@@ -54,9 +54,11 @@ export function buildCarModel(spec) {
   }
 
   // Cabin / roof. MAME-BOX is a tall upright box; RAIJIN's cab sits far back.
-  const cabLen = L * (spec.roof > 0.8 ? 0.62 : 0.34);
-  const cabH = H * (spec.roof > 0.8 ? 0.85 : 0.5);
-  const cabZ = spec.id === 'raijin' ? -L * 0.2 : -L * 0.08;
+  // HOTARU is a short hatchback: a taller, stubbier cabin set further back,
+  // so its roofline breaks away from KAZE R's long low wedge.
+  const cabLen = spec.id === 'hotaru' ? L * 0.3 : L * (spec.roof > 0.8 ? 0.62 : 0.34);
+  const cabH = spec.id === 'hotaru' ? H * 0.66 : H * (spec.roof > 0.8 ? 0.85 : 0.5);
+  const cabZ = spec.id === 'raijin' ? -L * 0.2 : spec.id === 'hotaru' ? -L * 0.12 : -L * 0.08;
   const cabin = new THREE.Mesh(new THREE.BoxGeometry(W * 0.82, cabH, cabLen), glassMat);
   cabin.position.set(0, H * 0.68 + cabH * 0.32, cabZ);
   g.add(cabin);
@@ -66,9 +68,36 @@ export function buildCarModel(spec) {
     roof.position.set(0, H * 0.68 + cabH * 0.86, cabZ);
     g.add(roof);
   }
+  if (spec.id === 'hotaru') {
+    // Roof scoop: a low intake hump on the cabin roof, another
+    // silhouette marker no other car carries.
+    const scoop = new THREE.Mesh(new THREE.BoxGeometry(W * 0.34, 0.16, 0.5), darkMat);
+    scoop.position.set(0, H * 0.68 + cabH * 0.82 + 0.08, cabZ + cabLen * 0.1);
+    g.add(scoop);
+  }
 
-  // Rear wing: KAZE R tall, RAIJIN/HOTARU low, MAME-BOX none.
-  if (spec.wing > 0) {
+  // Rear wing: KAZE R tall, RAIJIN low, MAME-BOX none. HOTARU gets a
+  // swan-neck wing instead: two tall raked struts lift a narrow wing
+  // plane clear above the roofline, so its silhouette reads at a glance
+  // next to KAZE R's low wedge.
+  if (spec.id === 'hotaru') {
+    const deckY = H * 0.55;
+    const neckH = 0.85;
+    for (const sd of [-1, 1]) {
+      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.09, neckH, 0.1), darkMat);
+      neck.position.set(sd * W * 0.28, deckY + neckH / 2, -L * 0.4);
+      neck.rotation.x = -0.22;
+      g.add(neck);
+    }
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(W * 0.92, 0.06, 0.4), accentMat);
+    wing.position.set(0, deckY + neckH + 0.05, -L * 0.44);
+    g.add(wing);
+    for (const sd of [-1, 1]) {
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.32, 0.46), accentMat);
+      plate.position.set(sd * W * 0.46, deckY + neckH + 0.05, -L * 0.44);
+      g.add(plate);
+    }
+  } else if (spec.wing > 0) {
     const wingH = 0.28 + spec.wing * 0.35;
     const wing = new THREE.Mesh(new THREE.BoxGeometry(W * 1.02, 0.07, 0.42), accentMat);
     wing.position.set(0, H * 0.55 + wingH, -L * 0.44);

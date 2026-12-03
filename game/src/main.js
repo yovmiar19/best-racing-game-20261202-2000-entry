@@ -165,6 +165,7 @@ function placeOnGrid() {
 
 function startRace() {
   hideResults();
+  hud.showDriving();
   placeOnGrid();
   race.startCountdown();
   state = 'countdown';
@@ -241,6 +242,7 @@ function handleEvents(events) {
     } else if (e.type === 'results') {
       state = 'finished';
       const btn = renderResults(e.results, player.name);
+      hud.hideDriving();
       btn.addEventListener('click', () => startRace());
     }
   }

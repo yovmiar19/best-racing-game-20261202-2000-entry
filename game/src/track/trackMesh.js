@@ -193,7 +193,7 @@ export function buildTrackMesh(path, scene) {
   checkTex.colorSpace = THREE.SRGBColorSpace;
   const arch = new THREE.Mesh(
     new THREE.PlaneGeometry((HALF + 1.2) * 2, 1.5),
-    new THREE.MeshBasicMaterial({ map: checkTex }),
+    new THREE.MeshBasicMaterial({ map: checkTex, side: THREE.DoubleSide }),
   );
   arch.position.y = 5.9;
   gantry.add(arch);
